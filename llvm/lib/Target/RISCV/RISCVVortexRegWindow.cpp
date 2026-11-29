@@ -48,12 +48,15 @@ using namespace llvm;
 
 STATISTIC(NumRwin, "Number of vx_rwin instructions inserted");
 
+// Off by default: a vx_rwin or vx_rpfx fuses with the next instruction in the
+// fetched line, so fewer switches save little, while reordering can pull apart
+// the independent instructions that hide a dependency chain's latency.
 static cl::opt<bool> EnableReorder(
-    "riscv-vortex-rwin-reorder", cl::Hidden, cl::init(true),
+    "riscv-vortex-rwin-reorder", cl::Hidden, cl::init(false),
     cl::desc("Reorder independent instructions so consecutive ones share "
              "register windows"));
 static cl::opt<bool> UsePrefix(
-    "riscv-vortex-rwin-prefix", cl::Hidden, cl::init(false),
+    "riscv-vortex-rwin-prefix", cl::Hidden, cl::init(true),
     cl::desc("Give an instruction its windows with a one-shot vx_rpfx where "
              "that is cheaper than switching the warp's windows"));
 static cl::opt<unsigned> ReorderReach(
