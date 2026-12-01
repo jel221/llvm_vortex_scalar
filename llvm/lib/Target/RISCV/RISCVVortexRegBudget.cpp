@@ -54,7 +54,7 @@ static cl::opt<unsigned> WarpSize("riscv-vortex-warp-size", cl::Hidden,
 static cl::opt<unsigned> RegBudget(
     "riscv-vortex-reg-budget", cl::Hidden, cl::init(0),
     cl::desc("Registers per thread for code without launch bounds, a "
-             "multiple of 8 (0 = keep half of a partition's warps resident)"));
+             "multiple of 4 (0 = keep half of a partition's warps resident)"));
 
 namespace {
 
@@ -125,12 +125,12 @@ static void findKernels(Module &M, MapVector<Function *, Kernel> &Kernels) {
   }
 }
 
-// The most registers per thread, a multiple of 8, with which each partition
+// The most registers per thread, a multiple of 4, with which each partition
 // holds Warps warps; Spare is the rows each warp also needs for f registers.
 static unsigned regsFor(unsigned Warps, unsigned Spare, unsigned Ceiling,
                         bool &Fits) {
   unsigned Rows = GprRows / std::max(Warps, 1u);
-  unsigned R = Rows > Spare ? (Rows - Spare) / 8 * 8 : 0;
+  unsigned R = Rows > Spare ? (Rows - Spare) / 4 * 4 : 0;
   Fits = R >= 32;
   return std::clamp(R, 32u, Ceiling);
 }
@@ -139,9 +139,9 @@ bool RISCVVortexRegBudget::runOnModule(Module &M) {
   unsigned Ceiling = RISCV::getVortexMaxRegs();
   if (Ceiling <= 32)
     return false;
-  if (RegBudget && (RegBudget < 32 || RegBudget > 256 || RegBudget % 8))
+  if (RegBudget && (RegBudget < 32 || RegBudget > 256 || RegBudget % 4))
     report_fatal_error(
-        "-riscv-vortex-reg-budget must be a multiple of 8 from 32 to 256");
+        "-riscv-vortex-reg-budget must be a multiple of 4 from 32 to 256");
 
   const TargetMachine &TM =
       getAnalysis<TargetPassConfig>().getTM<TargetMachine>();
